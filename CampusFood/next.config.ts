@@ -23,6 +23,7 @@ function supabaseImagePatterns(): NonNullable<NextConfig['images']>['remotePatte
 }
 
 const nextConfig: NextConfig = {
+  output: 'standalone',
   images: {
     remotePatterns: [
       ...(supabaseImagePatterns() ?? []),
