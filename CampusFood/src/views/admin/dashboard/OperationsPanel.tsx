@@ -46,8 +46,8 @@ export function OperationsPanel({ data }: { data: OrdersDashboard }) {
       <div className="grid gap-4 sm:grid-cols-3">
         <DurationMetric label="Preparación" caption="Desde que se pide hasta que queda listo" stats={ops.preparation} />
         <DurationMetric
-          label="Espera en el mesón"
-          caption="Desde que queda listo hasta el retiro"
+          label="Tiempo de retiro en mesón"
+          caption="Desde que queda listo hasta que el estudiante lo retira"
           stats={ops.readyToPickup}
         />
         <DurationMetric label="Pedido completo" caption="Desde que se pide hasta el retiro" stats={ops.creationToPickup} />
@@ -66,9 +66,9 @@ export function OperationsPanel({ data }: { data: OrdersDashboard }) {
           <strong>
             {prepAvg >= waitAvg
               ? `preparación (${formatMinutes(prepAvg)})`
-              : `espera en el mesón (${formatMinutes(waitAvg)})`}
+              : `tiempo de retiro en mesón (${formatMinutes(waitAvg)})`}
           </strong>
-          . La espera en el mesón depende también de cuándo llega el cliente.
+          . Este tramo refleja cuánto tarda el estudiante en acercarse al mesón tras recibir el aviso.
         </p>
       )}
 
@@ -95,7 +95,7 @@ export function OperationsPanel({ data }: { data: OrdersDashboard }) {
 
         <div>
           <h4 className="text-xs font-semibold uppercase tracking-wide text-ink/65">
-            Distribución de la espera en el mesón
+            Distribución del tiempo de retiro en mesón
           </h4>
           {ops.readyToPickup.samples === 0 ? (
             <EmptyData />
