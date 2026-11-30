@@ -59,3 +59,32 @@ button {
   outline: 2px solid #E3A83F;
   outline-offset: 2px;
 }
+/* Foco visible y consistente en todo el sitio (accesibilidad por teclado). */
+:focus-visible {
+  outline: 2px solid #E3A83F;
+  outline-offset: 2px;
+}
+
+/* Animación de reacción gigante en el menú semanal */
+@keyframes reaction-burst {
+  0% {
+    opacity: 0;
+    transform: scale(0.3) translateY(14px) rotate(-10deg);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1.25) translateY(-6px) rotate(6deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.05) translateY(-10px) rotate(-3deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.4) translateY(-28px) rotate(0deg);
+  }
+}
+
+.animate-reaction-burst {
+  animation: reaction-burst 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}

@@ -1,8 +1,10 @@
 import { SecurityNotice } from '@/components/SecurityNotice';
 import { OrderReceiptModal } from '@/components/OrderReceiptModal';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   Ban,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   LogOut,
   Minus,
@@ -23,6 +25,8 @@ import {
   formatDateTime,
   type PenaltyStatus,
 } from '@/utils/orderRules';
+
+const ORDERS_PER_PAGE = 5;
 
 const BADGES: Record<OrderStatus, { label: string; className: string }> = {
   pendiente: { label: 'Pendiente', className: 'bg-surface text-ink/65' },
@@ -373,6 +377,8 @@ export function ProfileView({
 }) {
   const [confirmingLogout, setConfirmingLogout] = useState(false);
   const [receiptId, setReceiptId] = useState<string | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+
   const receiptOrder = orders.find((candidate) => candidate.id === receiptId);
 
   const myOrders = orders
@@ -382,6 +388,20 @@ export function ProfileView({
         new Date(b.createdAt).getTime() -
         new Date(a.createdAt).getTime()
     );
+
+  const totalPages = Math.max(1, Math.ceil(myOrders.length / ORDERS_PER_PAGE));
+  const safePage = Math.min(currentPage, totalPages);
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
+  const paginatedOrders = myOrders.slice(
+    (safePage - 1) * ORDERS_PER_PAGE,
+    safePage * ORDERS_PER_PAGE
+  );
 
   const activeCount = myOrders.filter(
     (order) => order.status !== 'cancelado'
@@ -451,12 +471,20 @@ export function ProfileView({
 
       {/* Historial de pedidos */}
       <div className="mt-5 rounded-[28px] bg-white p-7">
-        <div className="flex items-center gap-2">
-          <Package size={16} className="text-ink/65" />
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Package size={16} className="text-ink/65" />
 
-          <h3 className="text-sm font-semibold uppercase tracking-wide text-ink/65">
-            Historial de pedidos
-          </h3>
+            <h3 className="text-sm font-semibold uppercase tracking-wide text-ink/65">
+              Historial de pedidos
+            </h3>
+          </div>
+
+          {myOrders.length > 0 && (
+            <span className="text-xs text-ink/50">
+              {myOrders.length} en total
+            </span>
+          )}
         </div>
 
         <p className="mt-2 text-xs text-ink/65">
@@ -468,19 +496,54 @@ export function ProfileView({
             Aún no has hecho ningún pedido.
           </p>
         ) : (
-          <div className="mt-3">
-            {myOrders.map((order) => (
-              <OrderRow
-                key={order.id}
-                order={order}
-                onViewReceipt={(selected) => setReceiptId(selected.id)}
-                onCancel={(id) =>
-                  cancelOrder(id, 'cliente', 'Solicitud del cliente')
-                }
-                onRemoveItem={removeOrderItem}
-              />
-            ))}
-          </div>
+          <>
+            <div className="mt-3">
+              {paginatedOrders.map((order) => (
+                <OrderRow
+                  key={order.id}
+                  order={order}
+                  onViewReceipt={(selected) => setReceiptId(selected.id)}
+                  onCancel={(id) =>
+                    cancelOrder(id, 'cliente', 'Solicitud del cliente')
+                  }
+                  onRemoveItem={removeOrderItem}
+                />
+              ))}
+            </div>
+
+            {totalPages > 1 && (
+              <nav
+                aria-label="Paginación de historial de pedidos"
+                className="mt-4 flex items-center justify-between border-t border-ink/10 pt-4"
+              >
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+                  disabled={safePage === 1}
+                  className="flex items-center gap-1 rounded-full bg-surface px-3.5 py-2 text-xs font-medium text-ink/75 transition hover:bg-ink/10 disabled:pointer-events-none disabled:opacity-40"
+                >
+                  <ChevronLeft size={14} />
+                  Anterior
+                </button>
+
+                <span className="text-xs font-medium text-ink/65">
+                  Página {safePage} de {totalPages}
+                </span>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCurrentPage((prev) => Math.min(totalPages, prev + 1))
+                  }
+                  disabled={safePage === totalPages}
+                  className="flex items-center gap-1 rounded-full bg-surface px-3.5 py-2 text-xs font-medium text-ink/75 transition hover:bg-ink/10 disabled:pointer-events-none disabled:opacity-40"
+                >
+                  Siguiente
+                  <ChevronRight size={14} />
+                </button>
+              </nav>
+            )}
+          </>
         )}
       </div>
 

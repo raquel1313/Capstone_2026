@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Clock3 } from 'lucide-react';
 import type { LunchDay } from '@/data';
 import Image from 'next/image';
@@ -53,6 +53,16 @@ export function MenuView({
 }) {
   const [selectedDay, setSelectedDay] = useState(0);
   const [selectedDishId, setSelectedDishId] = useState<string | null>(null);
+  const [burstReaction, setBurstReaction] = useState<{
+    emoji: string;
+    key: number;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!burstReaction) return;
+    const timer = setTimeout(() => setBurstReaction(null), 900);
+    return () => clearTimeout(timer);
+  }, [burstReaction]);
 
   // Filtrar exclusivamente Lunes a Viernes de la semana actual para la interfaz del alumno
   const visibleDays = useMemo(
@@ -83,6 +93,15 @@ export function MenuView({
   const currentReaction = dish ? getUserReaction(dish.id) : null;
   const totalReactions = Object.values(dishCounts).reduce((a, b) => a + b, 0);
 
+  const handleReact = (dishId: string, emoji: string) => {
+    const isRemoving = currentReaction === emoji;
+    react(dishId, emoji);
+
+    if (!isRemoving) {
+      setBurstReaction({ emoji, key: Date.now() });
+    }
+  };
+
   return (
     <div className="mx-auto max-w-5xl pb-5">
       {/* Encabezado + días: estilo calendario */}
@@ -106,7 +125,11 @@ export function MenuView({
             return (
               <button
                 key={d.id}
-                onClick={() => {setSelectedDay(index); setSelectedDishId(null);}}
+                onClick={() => {
+                  setSelectedDay(index);
+                  setSelectedDishId(null);
+                  setBurstReaction(null);
+                }}
                 aria-pressed={active}
                 className={`flex flex-col items-center rounded-xl px-2 py-4 transition ${
                   active ? '' : 'opacity-60 hover:bg-brand/5 hover:opacity-100'
@@ -134,7 +157,10 @@ export function MenuView({
             return (
               <button
                 key={d.id}
-                onClick={() => setSelectedDishId(d.id)}
+                onClick={() => {
+                  setSelectedDishId(d.id);
+                  setBurstReaction(null);
+                }}
                 className={`flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition ${
                   isSelected ? 'border-brand bg-brand-soft text-brand' : 'border-ink/15 bg-white text-ink/65 hover:bg-ink/5'
                 } ${d.soldOut ? 'opacity-50' : ''}`}
@@ -166,9 +192,23 @@ export function MenuView({
                 className={`object-cover ${dish.soldOut ? 'grayscale' : ''}`}
               />
             )}
-            <span className="relative rounded-full bg-white/70 px-3 py-1.5 text-xs font-semibold">Plato del día</span>
+
+            {/* Emoji gigante animado estilo Instagram/Facebook */}
+            {burstReaction && (
+              <div
+                key={burstReaction.key}
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 z-10 grid place-items-center"
+              >
+                <span className="animate-reaction-burst select-none text-7xl drop-shadow-[0_10px_20px_rgba(0,0,0,0.35)] sm:text-8xl">
+                  {burstReaction.emoji}
+                </span>
+              </div>
+            )}
+
+            <span className="relative z-20 rounded-full bg-white/70 px-3 py-1.5 text-xs font-semibold">Plato del día</span>
             {dish.soldOut && (
-              <span className="absolute right-5 top-5 rounded-full bg-red-500 px-3 py-1.5 text-xs font-semibold text-white">Agotado</span>
+              <span className="absolute right-5 top-5 z-20 rounded-full bg-red-500 px-3 py-1.5 text-xs font-semibold text-white">Agotado</span>
             )}
           </div>
 
@@ -201,13 +241,21 @@ export function MenuView({
                   return (
                     <button
                       key={emoji}
-                      onClick={() => react(dish.id, emoji)}
+                      onClick={() => handleReact(dish.id, emoji)}
                       title={label}
-                      className={`flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-medium transition ${
-                        isActive ? 'bg-brand text-white' : 'bg-ink/5 text-ink/75 hover:bg-ink/10'
+                      className={`group flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-medium transition active:scale-95 ${
+                        isActive
+                          ? 'scale-105 bg-brand text-white shadow-sm'
+                          : 'bg-ink/5 text-ink/75 hover:bg-ink/10'
                       }`}
                     >
-                      <span className="text-base leading-none">{emoji}</span>
+                      <span
+                        className={`text-base leading-none transition-transform duration-200 ${
+                          isActive ? 'scale-125' : 'group-hover:scale-110'
+                        }`}
+                      >
+                        {emoji}
+                      </span>
                       <span>{count > 0 ? count : label}</span>
                     </button>
                   );

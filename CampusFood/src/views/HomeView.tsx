@@ -121,6 +121,11 @@ export function HomeView({
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
   const [openDay, setOpenDay] = useState<string | null>(null);
   const [confetti, setConfetti] = useState<ConfettiPiece[]>([]);
+  const [burstReaction, setBurstReaction] = useState<{
+    dayId: string;
+    emoji: string;
+    key: number;
+  } | null>(null);
 
   // Filtrar exclusivamente Lunes a Viernes de la semana actual (igual que MenuView)
   const visibleDays = useMemo(
@@ -152,11 +157,35 @@ export function HomeView({
     return () => clearTimeout(timer);
   }, [confetti]);
 
+  // Limpia el emoji gigante después de su animación
+  useEffect(() => {
+    if (!burstReaction) return;
+
+    const timer = setTimeout(() => setBurstReaction(null), 900);
+
+    return () => clearTimeout(timer);
+  }, [burstReaction]);
+
   const handleVote = () => {
     if (!selectedOption) return;
 
     castVote(selectedOption);
     setConfetti(createConfetti());
+  };
+
+  const handleCardReact = (
+    dayId: string,
+    dishId: string,
+    emoji: string,
+    currentUserReaction: string | null
+  ) => {
+    const isRemoving = currentUserReaction === emoji;
+    react(dishId, emoji);
+    setOpenDay(null);
+
+    if (!isRemoving) {
+      setBurstReaction({ dayId, emoji, key: Date.now() });
+    }
   };
 
   // Disponibles primero, agotados al final, antes de recortar a 8 para el carrusel
@@ -332,6 +361,8 @@ export function HomeView({
               const representative = availableDishes[0] ?? item.dishes[0] ?? null;
               const allSoldOut = item.dishes.length > 0 && availableDishes.length === 0;
               const userReaction = representative ? getUserReaction(representative.id) : null;
+              const activeBurst =
+                burstReaction?.dayId === item.id ? burstReaction : null;
 
               return (
                 <div
@@ -356,12 +387,25 @@ export function HomeView({
                       setSelectedDay(index);
                       setOpenDay(item.id);
                     }}
-                    className={`w-full overflow-hidden rounded-3xl border text-left transition ${
+                    className={`relative w-full overflow-hidden rounded-3xl border text-left transition ${
                       selectedDay === index
                         ? 'border-brand bg-brand-soft shadow-[0_8px_24px_rgba(46,83,54,0.14)]'
                         : 'border-transparent bg-surface hover:bg-brand-soft'
                     }`}
                   >
+                    {/* Emoji gigante animado al reaccionar en inicio */}
+                    {activeBurst && (
+                      <div
+                        key={activeBurst.key}
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 z-30 grid place-items-center"
+                      >
+                        <span className="animate-reaction-burst select-none text-7xl drop-shadow-[0_10px_20px_rgba(0,0,0,0.35)] sm:text-8xl">
+                          {activeBurst.emoji}
+                        </span>
+                      </div>
+                    )}
+
                     {representative?.image && (
                       <div className="relative h-44 w-full overflow-hidden sm:h-52">
                         <Image
@@ -427,10 +471,14 @@ export function HomeView({
                             title={reaction.label}
                             aria-label={reaction.label}
                             tabIndex={isOpen ? 0 : -1}
-                            onClick={() => {
-                              react(representative.id, reaction.emoji);
-                              setOpenDay(null);
-                            }}
+                            onClick={() =>
+                              handleCardReact(
+                                item.id,
+                                representative.id,
+                                reaction.emoji,
+                                userReaction
+                              )
+                            }
                             className={`absolute left-0 top-0 grid h-9 w-9 place-items-center rounded-full bg-white text-lg shadow-[0_4px_14px_rgba(0,0,0,0.18)] transition duration-300 ease-out hover:scale-110 motion-reduce:transition-none ${
                               isMine ? 'ring-2 ring-brand' : ''
                             } ${
